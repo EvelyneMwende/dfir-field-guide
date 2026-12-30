@@ -119,7 +119,7 @@ The downloads page lists a SHA-256 hash beside each file. In the test, the liste
 
 You should see one computer, your own, with a green light. Green means that the client is connected and the server can talk to it.
 
-![The client list, showing one connected computer](../images/velociraptor-client-list.png)
+![The client list, showing one connected computer](../images/velociraptor/client-list.png)
 
 To stop, return to the terminal and press `Ctrl` and `C`.
 
@@ -134,12 +134,12 @@ Attackers often create a user account so that they can come back later. Listing 
    - Linux: `Linux.Sys.Users`
    - Windows: `Windows.Sys.AllUsers`
 
-   ![Choosing an artifact](../images/velociraptor-select-artifact.png)
+   ![Choosing an artifact](../images/velociraptor/select-artifact.png)
 5. Click **Launch**. The hunt now exists, but it has not started.
 6. Click the hunt in the list, click **Run Hunt** (the play icon), and confirm with **Run them all!**
 7. Wait a few seconds, then look at **Results** on the **Overview** tab.
 
-![A finished hunt](../images/velociraptor-hunt.png)
+![A finished hunt](../images/velociraptor/hunt.png)
 
 **The result in the test:** one computer finished, with 57 rows and no errors. Your number will differ, because it is the number of accounts on your own computer.
 
