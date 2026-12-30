@@ -206,7 +206,7 @@ Set them from top to bottom, because Rufus changes the lower ones to suit what y
 | No. | Setting | What it does | What to choose for Kali |
 | --- | --- | --- | --- |
 | 1 | **Device** | The drive that will be **erased** | Your stick. Check both the letter **and** the size. If you are unsure, unplug it, see which entry disappears, and plug it in again. |
-| 2 | **Boot selection** | What goes on the stick | **Disk or ISO image**. After step 4 it shows the name of your file. |
+| 2 | **Boot selection** | What goes on the stick | **Disk or ISO image**. Once you have used button 4, it shows the name of your file. |
 | 3 | **Tick button** | Calculates the hashes of the ISO | Optional, and a handy second check. Compare the SHA256 line with Kali's. |
 | 4 | **SELECT** | Opens a window where you choose the ISO | Choose your Kali live ISO |
 | 5 | **Image option** | Extra choices for Windows images | Normally not shown for Kali. A **Persistent partition size** slider may appear instead: leave it at **0**. |
