@@ -22,6 +22,9 @@ Tools change, and a command that works today may fail next year. This page recor
 - Autopsy, on any system
 - Downloading Kali, making the USB with any tool, and starting a computer from it
 - Kali's forensic mode
+- Changing Secure Boot
+- Opening an image in EnCase
+- Unlocking an encrypted image, with any tool. Only detecting LUKS was tested.
 - Hardware write blockers, and imaging a physical disk or one with bad sectors
 - The Windows exercises on the Velociraptor page
 
@@ -39,6 +42,7 @@ These are the points where older guides, or the tools themselves, can mislead yo
 | Plaso | A plain `pip install plaso` installed parts that did not work together. The [list of working versions](setup/plaso-requirements.txt) solves this. |
 | Plaso | By default, some times are printed up to nine tenths of a second wrong. [The Plaso page](tools/plaso.md#why-this-guide-always-adds---dynamic-time) shows the evidence and the solution. |
 | Autopsy | The Linux instructions ask for a `.deb` package of The Sleuth Kit, but the release that Autopsy 4.23.1 needs (4.15.0) does not include one. |
+| Guymager | `AvoidEncaseProblems` belongs in `/etc/guymager/local.cfg`, not in `guymager.cfg`. Turning it on shortened the version stored in the E01, and the hash of the disk stayed the same. |
 | Guymager | Hyphens in the image file name are refused. Letters, numbers and underscores work. |
 | dd | `bs=4M conv=noerror,sync`, which many guides recommend, made an image that was too large and did not match, even though the disk was healthy. [The imaging page](setup/bootable-kali-usb-and-forensic-imaging.md#with-dd) gives the figures. |
 | dc3dd | When the destination ran out of space, it left an incomplete file that looked like an image. Only the last line of the log said that it had failed. |

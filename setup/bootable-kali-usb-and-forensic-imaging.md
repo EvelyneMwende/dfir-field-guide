@@ -351,9 +351,33 @@ It ends with lines counting the records in and out and the bytes copied. Then ru
 *From official documentation, not run for this guide.*
 
 > [!CAUTION]
-> **If the evidence computer is switched on when you find it, do not simply switch it off.** Memory, running programs and unlocked encrypted disks are lost at that moment. Decide first whether you need to capture memory, and whether the disk can be read later without a password. Follow your organisation's procedure and record the decision. [Volatility 3](../tools/volatility3.md) explains what memory can tell you.
+> **If the evidence computer is switched on when you find it, do not simply switch it off.** Memory and running programs are lost at that moment, and an unlocked encrypted disk locks itself again. Decide first whether you need to capture memory, and whether the disk can be read later without a password. Follow your organisation's procedure and record the decision. [Volatility 3](../tools/volatility3.md) explains what memory can tell you, and [If the disk is encrypted](#if-the-disk-is-encrypted) explains why this is often the best chance of getting the key.
 
-### Step 1: Start Kali
+### Step 1: Turn off Secure Boot
+
+Secure Boot is a safety feature in UEFI computers. It only starts software that carries an approved signature. The Kali kernel, the core of the system, is not signed, so Kali will not start while Secure Boot is on. You turn it off for the imaging, and turn it on again when you finish.
+
+**Which computer?** The one you will start from the USB: your own for Route A, or the suspect computer for Route B. A computer that uses only Legacy BIOS does not have this setting, so go to step 2.
+
+> [!WARNING]
+> **Get the BitLocker recovery key before you change this.** BitLocker, the encryption built into Windows, can notice the change and [ask for its recovery key](https://www.msi.com/faq/faq-8661) the next time Windows starts. Without the key, the owner may be locked out.
+>
+> - **Your own computer (Route A):** save the key first. You can also pause BitLocker by running `Suspend-BitLocker -MountPoint "C:" -RebootCount 0` in PowerShell as administrator. It stays paused until you resume it.
+> - **The suspect computer (Route B):** do not start Windows to look for the key. Ask the owner or the IT team. Section 10 lists [where keys are kept](#where-to-get-the-key).
+
+1. With the computer off, switch it on and press the **firmware settings** key repeatedly, straight away. The keys are in the table in step 2.
+2. **Photograph the current settings** before you touch anything: Secure Boot, the boot mode, the boot order, and the date and time.
+3. Find **Secure Boot**. It is usually under **Security**, **Boot** or **Authentication**.
+4. Set it to **Disabled**.
+   - If the setting is grey, some computers need a supervisor password to be set first. Record it if you set one, and remove it afterwards.
+   - Do **not** choose an option that clears or deletes the Secure Boot keys. You only want to switch the feature off.
+   - Do not change the boot mode, the TPM or the storage settings.
+5. Choose **Save and Exit**. The computer restarts immediately, so have the USB inserted and be ready to press the boot menu key. Otherwise the installed system may start.
+6. Write in your notes: *Secure Boot was on. Turned off at (time) by (name). **To be turned back on after imaging.***
+
+If it was already off, record that too, and leave it off when you finish.
+
+### Step 2: Start Kali
 
 1. With the computer **off**, insert the Kali USB. For Route B, do not connect the evidence drive yet.
 2. Switch on and press the boot menu key repeatedly, straight away.
@@ -379,7 +403,7 @@ It ends with lines counting the records in and out and the bytes copied. Then ru
 
 **What forensic mode changes.** According to [Kali](https://www.kali.org/docs/general-use/kali-linux-forensics-mode/), the internal disk is not touched, no swap space on it is used (swap is disk space used as extra memory), and no drive is opened automatically, including USB drives you plug in. Kali also says not to take its word for this, and to test the tools yourself. Do that with a spare disk: record its hash, start forensic mode, shut down, and check that the hash is the same.
 
-### Step 2: Confirm that Kali is running
+### Step 3: Confirm that Kali is running
 
 You should see the Kali desktop. If it asks you to sign in, the default name and password are both `kali`. Open the **Terminal** and run:
 
@@ -403,14 +427,11 @@ No output means none is in use.
 | What you see | Likely reason | What to try |
 | --- | --- | --- |
 | The stick is not in the boot menu | The port, the stick, or USB start-up is switched off | Try another port, directly on the computer. Look for **USB Boot** in the firmware settings. Test the stick on another computer. |
-| **Secure Boot violation**, **Invalid signature**, or it returns to the menu | Secure Boot only allows approved software, and the Kali kernel is not signed for it | Switch off Secure Boot in the firmware settings. **Read the warning below first.** |
+| **Secure Boot violation**, **Invalid signature**, or it returns to the menu | Secure Boot only allows approved software, and the Kali kernel is not signed for it | Go back to [step 1](#step-1-turn-off-secure-boot) and check that the change was saved |
 | The screen says **BIOS/LEGACY BOOT OF UEFI-ONLY MEDIA** | A GPT stick was started in legacy mode | Choose the entry that begins with **UEFI**, or make the stick again with MBR |
-| No bootable device | The stick and the firmware expect different modes | Compare [step 3 above](#step-3-decide-between-mbr-and-gpt). Try the other entry for the same stick. |
+| No bootable device | The stick and the firmware expect different modes | Compare [step 3 of section 4](#step-3-decide-between-mbr-and-gpt). Try the other entry for the same stick. |
 | The installed system starts instead | The internal disk comes first in the boot order | Switch off at once and record it. Use the one-time boot menu rather than changing the saved order. |
 | Kali starts loading, then stops | A bad copy, or a graphics problem | Check the ISO hash, make the stick again with the other tool, and try another stick |
-
-> [!WARNING]
-> **Changing Secure Boot can lock an encrypted disk.** BitLocker, the encryption built into Windows, notices when Secure Boot or the boot mode changes, and [may ask for its recovery key](https://www.msi.com/faq/faq-8661) the next time Windows starts. On an evidence computer, find out whether BitLocker is used and obtain the key first. Photograph the original settings, record what you change, and put it back afterwards.
 
 ## 6. Prepare before you copy anything
 
@@ -497,7 +518,31 @@ sdb     14.9G  0 EXAMPLE USB       USB-000456    disk
 
 If the source **is** mounted, stop and record it, including the time. Then unmount it with `sudo umount` and the path shown, and note that the disk may have changed.
 
-### Step 5: Add a software block, if there is no hardware one
+### Step 5: Check whether the disk is encrypted
+
+Encryption scrambles the content of a disk so that it can only be read with a key. **You can still make a perfect image of an encrypted disk.** The hashes will match and Guymager will report success, but you will not be able to open the files inside without the key. It is far better to learn that now than back at the office.
+
+```bash
+lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/SOURCE
+```
+
+Look at the `FSTYPE` column:
+
+| You see | It means |
+| --- | --- |
+| `BitLocker` | Encrypted by Windows |
+| `crypto_LUKS` | Encrypted by Linux |
+| `apfs` | A Mac disk. It may be encrypted with FileVault, and this command does not tell you. |
+| `ntfs`, `ext4`, `vfat`, `exfat` | That section is not encrypted as a whole. Single files or folders inside may still be. |
+| Nothing | Empty, unknown, or encrypted by a program that leaves no label, such as VeraCrypt |
+
+If the column is blank where you expected a name, `sudo blkid -p /dev/SOURCE3` asks one section directly, here the third.
+
+*Tested* with a practice disk encrypted with LUKS: `blkid -p` reported `TYPE="crypto_LUKS"`, and `fls` from The Sleuth Kit refused to list files, saying `Encryption detected (LUKS)`. BitLocker and FileVault were not tested.
+
+**If it is encrypted**, record the type, carry on with the image, and start looking for the key **today**. Computers are returned, accounts are closed and people leave. [If the disk is encrypted](#if-the-disk-is-encrypted) explains where to look and which tools can help.
+
+### Step 6: Add a software block, if there is no hardware one
 
 This asks Linux to refuse to write to the source. Replace `SOURCE` with the name you have just confirmed:
 
@@ -510,7 +555,7 @@ The second command should print `1`.
 
 *Tested.* With this set on the practice disk, an attempt to write to it was refused with `Operation not permitted`. This is a useful extra, but it is still software. It is forgotten after a restart, an administrator can reverse it, and it is not equal to a hardware write blocker.
 
-### Step 6: Connect the destination
+### Step 7: Connect the destination
 
 1. Now connect the evidence drive. Run the `lsblk` command again. **The new line is your destination.** Write down its name, model, serial number and size beside those of the source.
 2. In forensic mode it will not open by itself. Mount it, replacing `DEST1` with its partition, such as `sdc1`:
@@ -554,7 +599,49 @@ If you have no reason to prefer one, choose **E01**. Guymager's own site also li
 
 The practice disk shows the difference in size: 209,716,224 bytes became an E01 file of 672,496 bytes. It was almost empty, so do not expect the same from a disk in use.
 
-### Step 1: Open it
+### Step 1: Set it up for EnCase
+
+EnCase is a widely used commercial forensic program. According to Guymager's own settings file, EnCase can show strange error messages when two details stored inside an E01 image are too long: the version of the imaging program (more than 11 characters) and the version of the operating system (more than 23). A setting called **AvoidEncaseProblems** keeps them short. It is **off** by default.
+
+**Turn it on if anyone may open the image in EnCase**, including another team or the other side in a case. If you will only use Autopsy or The Sleuth Kit, you can leave it off. It makes no difference to RAW images.
+
+1. **Close Guymager** if it is open. It only reads its settings when it starts.
+2. Look at the current setting:
+
+   ```bash
+   grep "^AvoidEncaseProblems" /etc/guymager/guymager.cfg
+   ```
+
+   It should print `AvoidEncaseProblems      = off`.
+3. Turn it on by adding one line to a second file, `local.cfg`:
+
+   ```bash
+   echo "AvoidEncaseProblems = on" | sudo tee -a /etc/guymager/local.cfg
+   ```
+
+   `tee -a` adds the line to the end of the file and creates the file if it does not exist. The line is printed back to you.
+
+   **Why not edit `guymager.cfg` itself?** Its first lines ask you not to, because an update replaces that file and your change would be lost. Guymager reads `local.cfg` last, so what you put there wins.
+4. Open Guymager (step 2), then confirm that it noticed:
+
+   ```bash
+   sudo grep "AvoidEncaseProblems" /var/log/guymager.log | tail -1
+   ```
+
+   The line should end with `AvoidEncaseProblems = YES`.
+
+In a live session this change disappears when you switch off, so do it each time.
+
+*Tested.* The same practice disk was imaged with the setting off and then on:
+
+| | Off | On |
+| --- | --- | --- |
+| Program version stored in the E01 | `guymager 0.8.13-2build2` | `guymager 0.` |
+| SHA-256 hash of the disk | `7893e437...` | `7893e437...`, the same |
+
+So the setting shortens the label and does not touch the evidence. It does cut off the version number inside the image, but the full version is still in the `.info` file. Keep the two together, and record the setting in your notes. The images were not opened in EnCase for this guide.
+
+### Step 2: Open it
 
 Find **Guymager** in the applications menu, or run:
 
@@ -564,13 +651,13 @@ sudo guymager
 
 It needs administrator rights to read whole disks.
 
-### Step 2: Find the source
+### Step 3: Find the source
 
 Each line is a disk. Compare the **Serial nr.**, **Model** and **Size** with your notes. If a disk you have just connected is missing, click **Rescan**.
 
 **Hidden areas** tells you whether part of the disk has been set aside so that an ordinary computer cannot see it. If it reports one, record it and ask for advice before you continue. *Unknown* means that Guymager could not tell, which is common with USB adapters.
 
-### Step 3: Right-click it and choose Acquire image
+### Step 4: Right-click it and choose Acquire image
 
 ![The list of disks in Guymager, with a right-click menu showing Acquire image, Clone device, Abort and Info](../images/imaging/guymager-menu.png)
 
@@ -579,7 +666,7 @@ Each line is a disk. Compare the **Serial nr.**, **Model** and **Size** with you
 > [!WARNING]
 > **Do not choose Clone device.** It copies one disk directly over another and erases the one it writes to. **Acquire image** creates a file.
 
-### Step 4: Fill in the form
+### Step 5: Fill in the form
 
 ![The Acquire image window, filled in for the practice disk](../images/imaging/guymager-acquire.png)
 
@@ -602,13 +689,13 @@ Each line is a disk. Compare the **Serial nr.**, **Model** and **Size** with you
 
 Read the **Image directory** once more, then click **Start**. If Guymager says that there is not enough space, stop and use a larger drive.
 
-### Step 5: Watch it
+### Step 6: Watch it
 
 **State** changes from **Idle** to **Running**. **Bad sectors** counts parts that could not be read. **Time remaining** is an estimate. Verification comes after the copy and can take as long again.
 
 Do not let the computer sleep, and do not unplug anything.
 
-### Step 6: Check the result
+### Step 7: Check the result
 
 ![Guymager showing a green light and the words Finished, Verified and ok](../images/imaging/guymager-finished.png)
 
@@ -769,6 +856,9 @@ Two details can confuse people:
 | Number of bad sectors, and where they were if it is shown | The same |
 | Name and version of the tool, and the exact command | The same, and your notes |
 | Kali version | `cat /etc/os-release` |
+| Secure Boot: as found, when it was turned off, and when it was turned back on | Your notes and photographs |
+| Whether the disk is encrypted, and with what | Your notes |
+| Guymager settings you changed, such as `AvoidEncaseProblems` | Your notes |
 | Write blocker make, model and serial number, or why none was used | Your notes |
 | Anything that went wrong, and what you did about it | Your notes |
 
@@ -796,7 +886,22 @@ sudo umount /mnt/EVIDENCE
 
 `sync` finishes any writing still waiting. After `umount`, the evidence drive can be unplugged. For Route A, shut Kali down before you disconnect the source. Seal and store the original, and update the chain of custody.
 
-### Step 2: Make a working copy
+### Step 2: Turn Secure Boot back on
+
+**Do not skip this.** A computer left with Secure Boot off is less protected, and you have changed something that belongs to someone else. *From official documentation, not run for this guide.*
+
+1. Shut Kali down fully, and remove the Kali USB and the evidence drive.
+2. Switch on and press the firmware settings key straight away, as in [section 5](#step-1-turn-off-secure-boot).
+3. Set **Secure Boot** to **Enabled**. If the computer will not accept it, look for an option to **restore factory keys** or **reset to default keys**. Choose restore or reset, never clear.
+4. Compare every other setting with your photographs, and put back anything that differs. Remove a supervisor password if you set one.
+5. Choose **Save and Exit**.
+   - **Suspect computer:** switch it off before the installed system starts, by holding the power button if necessary. If the disk is still inside, it is evidence.
+   - **Your own computer:** let Windows start. Press **Windows + R**, type `msinfo32`, and check that **Secure Boot State** says **On**. If you paused BitLocker, run `Resume-BitLocker -MountPoint "C:"` in PowerShell as administrator.
+6. Finish the entry in your notes: *Secure Boot turned back on at (time) by (name).* Photograph the setting.
+
+If Secure Boot was **off** when you received the computer, leave it off. The aim is to return it as you found it.
+
+### Step 3: Make a working copy
 
 1. Copy the image to a second drive, on another computer.
 2. Check the hash of the copy.
@@ -804,7 +909,7 @@ sudo umount /mnt/EVIDENCE
 
 Keep the master on an encrypted or locked-away drive, limit who can reach it, and record who does.
 
-### Step 3: Open it in Autopsy
+### Step 4: Open it in Autopsy
 
 *From official documentation, not run for this guide.*
 
@@ -820,7 +925,7 @@ Keep the master on an encrypted or locked-away drive, limit who can reach it, an
 
 [The Autopsy page](../tools/autopsy.md#step-3-add-the-evidence) shows each window and explains what to do next.
 
-### Step 4: Or look at it with The Sleuth Kit
+### Step 5: Or look at it with The Sleuth Kit
 
 *Tested.* The Sleuth Kit is a set of commands that read an image without mounting it. Install it with `sudo apt install sleuthkit`. The same commands work on `.dd` and `.E01` files.
 
@@ -858,6 +963,81 @@ Draft list of accounts. To be deleted.
 
 An ordinary copy of the files would have missed this. The image did not.
 
+### If the disk is encrypted
+
+*From official documentation, not run for this guide.*
+
+An image of an encrypted disk is complete and correct, but unreadable. To see the files, you need the key, or something that unlocks it such as the password. Only do this with written authority that covers unlocking the disk as well as copying it.
+
+#### Where to get the key
+
+Always ask before you attack. A key that someone hands over takes minutes. Guessing a password can take months and still fail.
+
+| Encryption | What unlocks it | Where it is usually kept |
+| --- | --- | --- |
+| **BitLocker** (Windows) | A 48-digit **recovery key**, or the user's password, PIN or start-up USB | Company computers: **Microsoft Entra ID** or **Active Directory**, through the IT team. Personal computers: the owner's **Microsoft account**. Also a printed page, a saved text file or a USB stick. |
+| **FileVault** (Mac) | The password of a user on that Mac, or a **recovery key** made of letters and numbers | Company Macs: the **device management system**, through the IT team. Personal Macs: written down by the owner, or recovery through the owner's Apple Account. |
+| **LUKS** (Linux) | A passphrase or a key file | The person who set it up, the company's password store, or a separate USB stick |
+| **VeraCrypt** and similar | A password, sometimes with a key file | The person who created it |
+| Other company products | A recovery key or an administrator's login | The product's management server, through the IT team |
+
+Three practical points:
+
+- **Match the key to the disk.** One account can hold several BitLocker keys. The recovery screen shows a **key ID**, and the right key has the same ID.
+- **Microsoft cannot recreate a lost BitLocker key.** If nobody saved it, there is nobody to ask.
+- **Looking in someone's account needs its own permission.** Authority to copy a computer does not automatically cover their Microsoft or Apple account.
+
+#### If the computer is still on and unlocked
+
+This is your best opportunity, because the key is in memory and the files are open. Before anyone switches it off, and within your authority:
+
+1. **Capture the memory.** Some tools can find the key in it later.
+2. On Windows, an administrator can display the recovery key. In PowerShell as administrator:
+
+   ```powershell
+   (Get-BitLockerVolume -MountPoint C).KeyProtector
+   ```
+
+   Record the **RecoveryPassword** and its ID.
+3. Consider copying the files, or imaging the unlocked volume, while it is open.
+
+Each of these changes the computer slightly. Write down what you ran, when, and why it was necessary.
+
+#### Can forensic tools find the key?
+
+**Sometimes.** No tool simply breaks modern encryption. They work around it in one of these ways:
+
+| Way | What it needs | Tools that offer it |
+| --- | --- | --- |
+| **Find the key in memory** | A memory capture taken **while the disk was unlocked** | [MemProcFS](https://github.com/ufrisk/MemProcFS/wiki/FS_BitLocker) (free, BitLocker only), [Passware Kit Forensic](https://support.passware.com/hc/en-us/articles/221742908-Does-Passware-Kit-work-with-Hard-Drive-encryption), [Elcomsoft Forensic Disk Decryptor](https://www.elcomsoft.com/efdd.html) |
+| **Find the key in a hibernation file** (memory saved to disk when Windows hibernates) | A hibernation file you can read. If it is on the encrypted disk itself, it is normally locked too. | Passware Kit Forensic, Elcomsoft Forensic Disk Decryptor |
+| **Use a key left on the disk** | BitLocker that was paused or never fully switched on. It leaves a **clear key** on the disk, so no password is needed. | Autopsy 4.22 or later on Windows, `dislocker` |
+| **Guess the password** | A weak password, and time | [hashcat](https://hashcat.net/hashcat/) and John the Ripper (free), Passware Kit Forensic, Elcomsoft Distributed Password Recovery |
+| **Attack the hardware** | The original computer, and a supported model | Specialist products and laboratories |
+
+Passware and Elcomsoft are commercial products. The table repeats what their makers say, and this guide has not tested them.
+
+**Be realistic about guessing.** It works on short or reused passwords, especially when you have a list of the person's other passwords. A long random password, or the 48-digit recovery key, cannot be guessed in any useful time. If there is no key, no memory capture and a strong password, the honest finding is that the content could not be examined. Keep the image: a key may turn up later.
+
+#### Once you have the key
+
+Always unlock a **working copy**, never the original or the master image.
+
+- **BitLocker in Autopsy, on Windows:** version 4.22 and later can unlock it. [Enter the recovery key when you add the image](https://www.autopsy.com/?p=19067). This is the simplest route.
+- **BitLocker on Kali:** `dislocker` opens a RAW image. Find the start of the partition with `mmls`, then multiply that number by 512, because `-O` counts in bytes. In this example the partition starts at sector 239616:
+
+  ```bash
+  sudo apt install dislocker
+  sudo mkdir -p /mnt/unlocked /mnt/files
+  sudo dislocker -r -V device_image.dd -O $((239616*512)) -p -- /mnt/unlocked
+  sudo mount -o ro,loop /mnt/unlocked/dislocker-file /mnt/files
+  ```
+
+  `-r` means read only, and `-p` asks for the recovery key without showing it in your command history. The second mount opens the files, also read only.
+- **LUKS on Kali:** run `sudo cryptsetup open --readonly` with the partition and a name of your choice, and enter the passphrase. The unlocked disk appears under `/dev/mapper/`.
+
+In your notes, record where the key came from, who gave it to you, when, and which image you used it on. **Treat the key as evidence.** Do not put it in the report or in an email.
+
 ### Other tools
 
 [Plaso](../tools/plaso.md) can read a disk image and build a timeline from it. Event logs taken from the image can go to [Hayabusa](../tools/hayabusa.md).
@@ -872,6 +1052,9 @@ An ordinary copy of the files would have missed this. The image did not.
 | Not enough space | The image is larger than the free space | Use a larger drive and start again. Do not delete other evidence to make room. |
 | The `dc3dd` log ends with **failed** | The drive filled up, was disconnected, or gave an error | The image is incomplete. Keep the log, fix the cause and start again under a new name. |
 | Bad sectors, or very slow reading | A failing disk | Stop repeating the attempt, because each one can make it worse. Record the errors and see [damaged disks](#situations-that-need-more-than-this-page). |
+| The image is fine, but no files can be seen | The disk is encrypted | See [If the disk is encrypted](#if-the-disk-is-encrypted). |
+| EnCase shows strange errors when opening the E01 | Version details that are too long for it | Turn on [AvoidEncaseProblems](#step-1-set-it-up-for-encase) and image again, or export a new E01 from the verified image with another tool |
+| Windows asks for a BitLocker recovery key afterwards | Secure Boot or the boot settings changed | [Put the settings back](#step-2-turn-secure-boot-back-on) first, then restart. If it still asks, enter the key. |
 | The hashes do not match | An error while copying, a failing disk, or something wrote to the source | Do not use the image yet. Keep it, record both hashes, check the cables and the blocker, and create a second image under a new name. Explain the difference in your notes. |
 | Guymager is not installed, or `apt` cannot find it | No connection, or an old package list | Run `sudo apt update` and try again. Check the [Kali package page](https://www.kali.org/tools/guymager/). Otherwise use `dc3dd`. |
 | Guymager refuses the file name | Hyphens or other special characters | Use letters, numbers and underscores |
@@ -895,7 +1078,7 @@ An ordinary copy of the files would have missed this. The image did not.
 
 | Situation | Why it is different |
 | --- | --- |
-| **Encryption** (BitLocker, FileVault, LUKS) | You can image the disk, but its content stays locked without the key. If the computer is on and unlocked, get advice **before** it is switched off. |
+| **Encryption** (BitLocker, FileVault, LUKS) | You can image the disk, but its content stays locked without the key. See [If the disk is encrypted](#if-the-disk-is-encrypted). |
 | **Damaged disks** | Repeated reading can finish them off. [GNU ddrescue](https://www.gnu.org/software/ddrescue/) copies the good areas first. If you hear clicking, switch it off and contact a recovery laboratory. |
 | **SSDs** | They tidy up deleted data on their own whenever they have power. A write blocker cannot stop that, so deleted files may vanish and a second hash may differ. Image them promptly and explain it in your notes. |
 | **RAID** (several disks acting as one) | Image every disk separately, and record their order and the controller settings. |
@@ -921,6 +1104,14 @@ This page explains a technique. It does not replace your organisation's procedur
 - [Guymager](https://guymager.sourceforge.io/), and [on Kali](https://www.kali.org/tools/guymager/)
 - [dc3dd on Kali](https://www.kali.org/tools/dc3dd/)
 - [Autopsy user guide](https://sleuthkit.org/autopsy/docs/user-docs/latest/)
+
+**Secure Boot and encryption**
+
+- [Microsoft: Windows and Secure Boot](https://support.microsoft.com/en-us/windows/secure-boot-overview-a8ff1202-c0d9-42f5-940f-843abef64fad)
+- [Microsoft: find your BitLocker recovery key](https://support.microsoft.com/en-us/windows/6b71ad27-0b89-ea08-f143-056f5ab347d6)
+- [Microsoft: BitLocker recovery process for organisations](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/recovery-process)
+- [Apple: FileVault recovery options](https://support.apple.com/en-me/guide/mac-help/mh35881/mac)
+- [dislocker on Kali](https://www.kali.org/tools/dislocker/)
 
 **Handling digital evidence**
 
