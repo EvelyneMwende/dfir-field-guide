@@ -1,44 +1,73 @@
 # DFIR Field Guide
 
-Which open source tool to use in a digital forensics or incident response case, how to use it, and how to check what it tells you.
+A practical guide to open source digital forensics and incident response tools. It is written to help you understand how each tool works, install it, and use it in an investigation.
 
-Each page starts with a question an investigator needs to answer. It then gives simple steps, a practice example with safe public data, and the limits to keep in mind.
+## About this project
+
+Getting started with digital forensics can be difficult. There are many tools, and each one examines a different kind of evidence. Some read computer memory. Others read disk images, Windows event logs, or activity across many computers.
+
+This guide covers five of them. It does more than list commands: it explains what each tool does, shows you how to set it up, and then takes you through an exercise with safe public evidence so that you can compare your result with the one on the page.
+
+It is for students, for security professionals who are new to a particular tool, and for anyone building a practice lab at home. You need to be comfortable using a computer. You do not need any forensic experience.
 
 ## Start with your question
 
-| Your question | Tool | Steps on the page |
+| Your question | Tool | Evidence it reads |
 | --- | --- | --- |
-| What happened across all these computers? | [Velociraptor](tools/velociraptor.md) | Run and confirmed |
-| What was running in memory? | [Volatility 3](tools/volatility3.md) | Run and confirmed |
-| What do these Windows event logs show? | [Hayabusa](tools/hayabusa.md) | Run and confirmed |
-| What is on this disk image? | [Autopsy](tools/autopsy.md) | Taken from the official guide, not yet run |
-| In what order did everything happen? | [Plaso](tools/plaso.md) | Run and confirmed |
+| What happened across all these computers? | [Velociraptor](tools/velociraptor.md) | Live computers |
+| What was running in memory? | [Volatility 3](tools/volatility3.md) | Memory images |
+| What do these Windows event logs show? | [Hayabusa](tools/hayabusa.md) | Event logs (`.evtx`) |
+| What is on this disk? | [Autopsy](tools/autopsy.md) | Disk images and folders |
+| In what order did everything happen? | [Plaso](tools/plaso.md) | Almost any files, logs or disk images |
 
-**Run and confirmed** means that the practice example was carried out on Linux on 30 December 2026, with the version named on the page. Commands for Windows come from each tool's official documentation.
+## Where to begin
 
-## Before you start
+1. Read [Set up a practice lab](setup/lab-setup.md). It covers virtual machines, folders, and how to handle evidence.
+2. Choose one tool from the table above. You do not need all five.
+3. Follow its installation steps, and confirm that it works before you go further.
+4. Do the first investigation on the page and compare your result.
+5. When you are ready to combine tools, work through [One computer, three ways in](scenarios/lateral-movement.md), a complete investigation using Hayabusa and Plaso.
 
-1. **Get permission.** Only examine computers and data that you are authorised to examine.
-2. **Work on a copy.** Keep the original evidence untouched, and record its hash before and after.
-3. **Practise first.** Use a test computer or virtual machine, never a live case.
-4. **Download from the official source.** Every page links to it.
-5. **Write down what you did.** Note the tool, its version, the command and the time.
+If you are not sure which tool to try first, start with Hayabusa. It is quick to install, its practice files are small, and you will have a result within a few minutes.
 
-## How the tools fit together
+## How the tools work together
 
-1. **Find** the affected computers with Velociraptor.
-2. **Collect** memory and disk images from them. This guide does not cover collection tools.
-3. **Examine** memory with Volatility 3, event logs with Hayabusa and disks with Autopsy.
-4. **Combine** the times into one timeline with Plaso.
-5. **Check** each important finding with a second tool or by reading the original record.
+```mermaid
+flowchart LR
+    A[Find affected computers<br>Velociraptor] --> B[Collect memory,<br>disks and logs]
+    B --> C[Examine memory<br>Volatility 3]
+    B --> D[Examine event logs<br>Hayabusa]
+    B --> E[Examine disks<br>Autopsy]
+    C --> F[Build one timeline<br>Plaso]
+    D --> F
+    E --> F
+    F --> G[Check findings<br>and report]
+```
 
-Not every case needs every step.
+A real case rarely needs every step, and you will often go back to an earlier one when a finding raises a new question.
 
-## Accuracy
+## What has been tested
 
-Tools change, and commands that worked last year may fail today. Each page names the version it was checked with and links to its sources. If something is out of date, please [open an issue](https://github.com/EvelyneMwende/dfir-field-guide/issues).
+Every page says which steps were carried out and which come from official documentation. In short:
 
-To suggest a new page, copy [TEMPLATE.md](TEMPLATE.md).
+- The exercises for Velociraptor, Volatility 3, Hayabusa and Plaso were run on Linux on 30 December 2026. The results on those pages are the real results.
+- The Autopsy steps, and all Windows, macOS and Docker steps, come from official documentation and have not been run for this guide.
+
+The full record is in [TESTING.md](TESTING.md).
+
+## Working with evidence
+
+- Only examine computers and data that you are authorised to examine.
+- Work on a copy, and keep the original untouched.
+- Record the hash of each piece of evidence, and check it again when you finish.
+- Write down the tool, its version, the command and the time.
+- Treat an alert as a lead. Confirm it with the original record or a second tool before you rely on it.
+
+This guide is for learning and reference. It does not replace your organisation's evidence procedures.
+
+## Contributing
+
+If you find a mistake, a command that no longer works, or a better way to install something, please [open an issue](https://github.com/EvelyneMwende/dfir-field-guide/issues). To suggest a new tool, copy [TEMPLATE.md](TEMPLATE.md).
 
 ## Related projects
 
@@ -47,4 +76,6 @@ To suggest a new page, copy [TEMPLATE.md](TEMPLATE.md).
 
 ## Licence
 
-The guide is shared under [CC BY 4.0](LICENSE). You may reuse and adapt it if you credit Evelyne Mwende. Each tool has its own licence, named on its page.
+The guide is shared under [CC BY 4.0](LICENSE). You may reuse and adapt it if you credit Evelyne Mwende.
+
+The pictures in [images/autopsy](images/autopsy) belong to Sleuth Kit Labs and are shared under a [different licence](images/autopsy/README.md). Each tool also has its own licence, named on its page.
