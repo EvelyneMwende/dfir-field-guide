@@ -12,6 +12,12 @@
 
 > **How to read this page.** *Tested* means the step was run for this guide and the result shown is the real one. *From official documentation* means it was not. Kali uses the same Guymager and dc3dd programs, but practise the whole process on a spare computer and a disk that does not matter before you use it on evidence.
 
+## The whole job at a glance
+
+![Six stages. 1, make the USB. 2, start Kali. 3, find and protect the disk. 4, copy the disk. 5, check the copy. 6, study a working copy.](../images/imaging/overview/00-whole-job.svg)
+
+Every section below opens with a picture like this one, so you can see where you are going before you read the steps. The colours always mean the same thing: **orange** is the evidence disk, **blue** is your tools, **green** is the image or a good result, and **red** is danger.
+
 **On this page**
 
 1. [What you are about to do](#1-what-you-are-about-to-do)
@@ -29,6 +35,10 @@
 13. [References](#13-references)
 
 ## 1. What you are about to do
+
+**In short:** you start the computer from your own USB, so that its own system never wakes up, and then you copy its disk.
+
+![Starting the computer normally loads Windows from the evidence disk and changes it. Starting from your Kali USB leaves Windows off, so you can make a copy and study that instead.](../images/imaging/overview/01-why-usb.svg)
 
 ### The words you will meet
 
@@ -72,17 +82,15 @@ That leaves two routes:
 | Typical use | Desktops, and laptops with removable disks | Storage soldered to the board, or a computer you may not open |
 | What to record | Make, model and serial number of the write blocker | That no write blocker could be used, and why |
 
-```mermaid
-flowchart LR
-    S[Source disk<br>the evidence] --> W[Hardware<br>write blocker]
-    W --> C[Your computer]
-    U[Kali USB<br>the working environment] --> C
-    C --> D[Evidence drive<br>where the image is saved]
-```
+![Route A: the evidence disk connects through a write blocker to your computer running Kali, and the image goes to the evidence drive. Route B: the suspect computer itself runs Kali in forensic mode, with no write blocker on its internal disk.](../images/imaging/overview/01b-two-routes.svg)
 
-*Route A. The Kali USB is where you work. The separate external drive is where the evidence goes. They have different jobs, so keep them as different devices.*
+*In both routes, the Kali USB is where you work. The separate external drive is where the evidence goes. They have different jobs, so keep them as different devices.*
 
 ## 2. What you need
+
+**In short:** three storage devices with three different jobs. Mixing them up is the most serious mistake you can make.
+
+![Three devices. You only read from the evidence disk, you work from the Kali USB, and you save to the evidence drive.](../images/imaging/overview/02-three-devices.svg)
 
 | Item | Why |
 | --- | --- |
@@ -103,6 +111,10 @@ flowchart LR
 Prepare the evidence drive beforehand: wipe it, format it, and label it. exFAT works on Windows, macOS and Linux. Avoid FAT32, which cannot hold a file larger than 4 GB.
 
 ## 3. Download Kali Linux
+
+**In short:** you download one file, then prove that it is the real one.
+
+![Download the ISO from kali.org, calculate its hash and compare it with the published one. If they match, go on. If they differ, delete the file and download it again.](../images/imaging/overview/03-download.svg)
 
 *From official documentation, not run for this guide.*
 
@@ -150,6 +162,10 @@ The hash shows that the file is complete. To confirm that the published hash its
 **Why not another website?** Someone could add malicious software to a copy of Kali, and it would look normal. You would then be running that software beside your evidence, and you could not defend the result.
 
 ## 4. Create the bootable USB
+
+**In short:** you turn an ordinary USB stick into one that can start a computer. The picture follows Rufus. With balenaEtcher, you only need steps 2, 3, 5 and 6.
+
+![Six steps. Check the firmware, pick the stick, pick the ISO, choose the settings, press START and choose DD Image mode, then eject and label the stick.](../images/imaging/overview/04-make-usb.svg)
 
 *This whole section comes from the [Kali](https://www.kali.org/docs/usb/live-usb-install-with-windows/) and [Rufus](https://github.com/pbatard/rufus/wiki/FAQ) documentation and the Rufus 4.16 source code. It has not been run for this guide.*
 
@@ -348,6 +364,10 @@ It ends with lines counting the records in and out and the bytes copied. Then ru
 
 ## 5. Start the computer from the USB
 
+**In short:** you change one setting, press one key at the right moment, and choose forensic mode.
+
+![With the computer off, turn off Secure Boot, choose the USB from the boot menu, and choose forensic mode. If Windows starts instead, switch off at once and record what happened.](../images/imaging/overview/05-start-kali.svg)
+
 *From official documentation, not run for this guide.*
 
 > [!CAUTION]
@@ -434,6 +454,10 @@ No output means none is in use.
 | Kali starts loading, then stops | A bad copy, or a graphics problem | Check the ISO hash, make the stick again with the other tool, and try another stick |
 
 ## 6. Prepare before you copy anything
+
+**In short:** you connect one disk at a time and write down which is which. This is where care pays off.
+
+![Six steps in order. Record the item, check your tools, connect the source, identify it, check for encryption, and connect the destination last.](../images/imaging/overview/06-prepare.svg)
 
 Do this in order. Most imaging mistakes happen here, not during the copy.
 
@@ -579,6 +603,10 @@ If you opened the drive from the desktop instead, its path is usually `/media/ka
 **Stop and check.** You should now be able to say, from your notes and not from memory: which device is the source, which is the destination, and which is the Kali USB.
 
 ## 7. Create the image with Guymager
+
+**In short:** Guymager reads the whole disk and gives you two files: the image, and a report about how it was made.
+
+![Guymager reads the evidence disk and creates two files, the E01 image and the info report. You set it up, pick the disk, fill in the form, start, and wait for the green light.](../images/imaging/overview/07-guymager.svg)
 
 [Guymager](https://guymager.sourceforge.io/) is a free imaging program with an ordinary window. It reads the disk, writes the image, calculates the hashes and saves a report. It is the recommended method here because it shows you the model and serial number of the disk, and you never have to type a source and a destination that could be swapped.
 
@@ -729,6 +757,10 @@ The three hashes match: the disk as it was first read, the disk when it was read
 
 ## 8. Alternative: the command line
 
+**In short:** the same job as section 7, typed as one line. If you used Guymager, go straight to [section 9](#9-verify-the-image).
+
+![The command dc3dd reads from the disk named after if and writes to the file named after of. Swapping the two overwrites the evidence.](../images/imaging/overview/08-command-line.svg)
+
 Use this when Guymager is not available, or when you need every step in a script. It is **not** the best place to start, because the commands do exactly what you type and never ask whether you are sure.
 
 | | `dd` | `dc3dd` |
@@ -806,6 +838,10 @@ The first line copies. The second reads both and prints their hashes, which must
 
 ## 9. Verify the image
 
+**In short:** two codes, one from the disk and one from the image. If they are identical, so is the data.
+
+![Calculate the hash of the evidence disk and the hash of the image, and compare them. If they are the same, record it. If not, keep the image, find out why, and image again.](../images/imaging/overview/09-verify.svg)
+
 A copy that you have not checked is only a hope. Cables fail, drives fill up, and disks give errors.
 
 ### A RAW image
@@ -876,6 +912,10 @@ It shows that the copy is the same as the data that was read. It does not show t
 Those rest on your notes, photographs and chain of custody.
 
 ## 10. Work with the image
+
+**In short:** you put the original and the first image away safely, and only ever open a copy.
+
+![The original disk is sealed, the master image is locked away, and only a verified working copy is analysed.](../images/imaging/overview/10-after.svg)
 
 ### Step 1: Finish safely
 
@@ -969,6 +1009,8 @@ An ordinary copy of the files would have missed this. The image did not.
 
 An image of an encrypted disk is complete and correct, but unreadable. To see the files, you need the key, or something that unlocks it such as the password. Only do this with written authority that covers unlocking the disk as well as copying it.
 
+![Look for the key in order: first, act if the computer is still unlocked, then ask for the key, then try the tools. With a key, unlock a working copy as read only. With no key, keep the image and report that the content could not be examined.](../images/imaging/overview/10b-encrypted.svg)
+
 #### Where to get the key
 
 Always ask before you attack. A key that someone hands over takes minutes. Guessing a password can take months and still fail.
@@ -1044,6 +1086,10 @@ In your notes, record where the key came from, who gave it to you, when, and whi
 
 ## 11. When something goes wrong
 
+**In short:** find the stage where you are stuck, check that first, then use the table for the details.
+
+![Four stages where you may be stuck, and the first thing to check for each: starting Kali, finding the disk, making the image, and using the image.](../images/imaging/overview/11-troubleshoot.svg)
+
 | Problem | Possible cause | What to do |
 | --- | --- | --- |
 | The Kali USB does not start | Boot mode, Secure Boot, or a bad copy | See [If it does not start](#if-it-does-not-start) |
@@ -1064,6 +1110,10 @@ In your notes, record where the key came from, who gave it to you, when, and whi
 *Tested:* a drive that was too small really did stop `dc3dd` part of the way through. It left a file that looked like an image, and only the log said `failed`. Always read the last line.
 
 ## 12. Points that matter in a real case
+
+**In short:** a finding stands on five things. The tools only give you one of them.
+
+![Five things support a reliable finding: the right disk, unchanged, accounted for, copied exactly, and recorded.](../images/imaging/overview/12-reliable.svg)
 
 - **Leave the original alone.** If it changes, someone may reasonably ask what else changed, and you cannot copy it afresh.
 - **Prefer a hardware write blocker.** It works even when the software, or the person, makes a mistake. Test yours regularly. NIST publishes [test reports](https://www.nist.gov/itl/ssd/software-quality-group/computer-forensics-tool-testing-program-cftt/cftt-technical/hardware) for many models.
