@@ -107,6 +107,8 @@ Someone else should be able to repeat your work from these notes alone.
 
 [Practice data](../resources/practice-data.md) lists safe public evidence for each tool. Never practise on data from your workplace or from another person's device.
 
+To make your own image, copy an old USB stick by following [Creating a Bootable Kali Linux USB and Using It for Forensic Disk Imaging](bootable-kali-usb-and-forensic-imaging.md).
+
 ## Sources
 
 - [VirtualBox manual: networking](https://www.virtualbox.org/manual/topics/networkingdetails.html)

@@ -45,7 +45,7 @@ Choose something else when:
 | Host | The computer or device that a data source came from |
 | Ingest module | One automatic check, such as "collect web history" |
 
-A forensic image is different from copying files. An ordinary copy leaves out deleted files and changes some of the dates. An image keeps everything as it was.
+A forensic image is different from copying files. An ordinary copy leaves out deleted files and changes some of the dates. An image keeps everything as it was. Autopsy does not create images. To make one, see [the imaging page](../setup/bootable-kali-usb-and-forensic-imaging.md).
 
 **Autopsy does not copy the evidence into the case.** It refers to it where it is, so keep the image in the same place until you finish.
 
